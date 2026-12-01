@@ -36,7 +36,7 @@ dd{margin:0;font-weight:600}
 </main>
 <script>
 // ===== NUR DIESE ZWEI ZEILEN ANPASSEN =====
-var SHEET_URL="https://Dxler.github.io/nfc-projekt/schueler.csv";
+var SHEET_URL="schueler.csv";
 var SCHULE="Musterschule";
 // ==========================================
 
@@ -74,7 +74,7 @@ function show(p){
 }
 var id=new URLSearchParams(location.search).get("id");
 if(!id){msg("Kein Ausweis angegeben. Der Link braucht ?id=…");}
-else if(SHEET_URL.indexOf("http")!==0){msg("Der Tabellen-Link fehlt noch im Code (Zeile SHEET_URL).");}
+else if(!SHEET_URL){msg("Der Tabellen-Link fehlt noch im Code (Zeile SHEET_URL).");}
 else{
  fetch(SHEET_URL,{cache:"no-store"}).then(function(r){return r.text();}).then(function(t){
   var rows=parseCSV(t),head=rows[0].map(function(h){return h.trim().toLowerCase();}),found=null;
