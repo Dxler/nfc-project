@@ -80,7 +80,7 @@ else{
   var rows=parseCSV(t),head=rows[0].map(function(h){return h.trim().toLowerCase();}),found=null;
   for(var i=1;i<rows.length;i++){var o={};head.forEach(function(h,k){o[h]=(rows[i][k]||"").trim();});if(o.id===id){found=o;break;}}
   if(found)show(found);
-  else{card.textContent="";card.appendChild(el("p","msg","Kein Ausweis gefunden."));card.appendChild(el("div","status bad","NICHT GÜLTIG"));}
+    else{card.textContent="";card.appendChild(el("p","msg","Gesucht: "+id+" | Spalten: "+head.join(" / ")+" | Ids in der Liste: "+rows.slice(1).map(function(r){return r[0];}).join(" / ")));card.appendChild(el("div","status bad","NICHT GÜLTIG"));}
  }).catch(function(){msg("Die Tabelle konnte nicht geladen werden. Ist sie im Web veröffentlicht?");});
 }
 </script>
