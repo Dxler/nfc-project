@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NFC im Alltag</title>
+<style>
+:root{--bg:#eef3f6;--surface:#ffffff;--ink:#12283a;--muted:#546a7b;--line:#cfdae2;--accent:#0a8f7d;--accent-ink:#ffffff;--ok:#0a8f7d;--bad:#c0392b;--hl:#e3f4f1;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a24;--surface:#16273a;--ink:#e6eef4;--muted:#9bb0c0;--line:#2a3f54;--accent:#2ec4ad;--accent-ink:#06231e;--ok:#2ec4ad;--bad:#ff7a6b;--hl:#183b3a;color-scheme:dark}}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+main{max-width:680px;margin:0 auto;padding:20px 18px 48px}
+h1{font-size:2rem;line-height:1.15;margin:.2em 0 .4em;letter-spacing:-.02em}
+h2{font-size:1.45rem;line-height:1.25;margin:0 0 .6em;letter-spacing:-.01em}
+p{margin:.6em 0;max-width:62ch}
+a{color:var(--accent)}
+.stations{display:flex;gap:8px;margin:0 0 22px;padding:0;list-style:none}
+.stations a{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;border:2px solid var(--line);color:var(--muted);text-decoration:none;font-weight:700;background:var(--surface)}
+.stations a[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 20px}
+.fact{margin:16px 0 0;padding:12px 14px;background:var(--hl);border-left:4px solid var(--accent);border-radius:6px}
+.nav{display:flex;justify-content:space-between;gap:12px;margin-top:22px}
+.btn{font:inherit;font-weight:700;padding:12px 18px;border-radius:10px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer;text-decoration:none;display:inline-block;min-height:46px}
+.btn.alt{background:transparent;color:var(--accent)}
+.btn:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+input[type=text]{width:100%;font:inherit;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.bytes{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.95rem;word-break:break-all;margin:14px 0;line-height:2}
+.b{display:inline-block;padding:0 6px;border-radius:5px;margin:0 3px 0 0}
+.b1{background:#f4c95d;color:#2b2100}.b2{background:#8ecae6;color:#0b2a3a}.b3{background:#f4a6a6;color:#3a0b0b}.b4{background:#b8e0b0;color:#10300b}.b5{background:#d4c1f0;color:#241040}.b6{background:var(--line);color:var(--ink)}
+dl{margin:10px 0 0;font-size:.95rem}dt{font-weight:700;margin-top:8px}dd{margin:0;color:var(--muted)}
+.q{font-weight:700;font-size:1.1rem}
+.opts{display:grid;gap:10px;margin:14px 0}
+.opt{font:inherit;text-align:left;padding:12px 14px;border-radius:10px;border:2px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;min-height:46px}
+.opt[disabled]{cursor:default}
+.opt.right{border-color:var(--ok);background:var(--hl)}
+.opt.wrong{border-color:var(--bad)}
+.fb{min-height:1.6em;margin:6px 0;font-weight:600}
+.win{text-align:center;padding:18px 8px}
+.win .big{font-size:3rem;line-height:1}
+.pulse{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 var(--accent);animation:p 2s ease-out infinite;margin-right:8px;vertical-align:middle}
+@keyframes p{70%{box-shadow:0 0 0 18px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.small{font-size:.9rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<ol class="stations" id="dots" aria-label="Stationen"></ol>
+<section class="card" id="view" aria-live="polite"></section>
+<p class="small" id="foot"></p>
+</main>
+<script>
+var S = [
+ {t:"Was ist NFC?", h:
+  "<p>NFC steht für <strong>Near Field Communication</strong>, auf Deutsch „Nahfeldkommunikation“. Zwei Geräte tauschen Daten aus, wenn sie nur etwa 4 cm voneinander entfernt sind. Gefunkt wird bei 13,56 MHz.</p>"+
+  "<p>Das Lesegerät, zum Beispiel dein Handy, erzeugt ein Magnetfeld. Die Antenne im Chip nimmt daraus Energie auf und schickt seine Daten zurück. Darum braucht ein NFC-Tag keine Batterie.</p>"+
+  "<div class=\"fact\"><strong>Merksatz:</strong> Der Chip ist passiv. Er wird vom Lesegerät mit Strom versorgt und antwortet nur, wenn er gefragt wird.</div>"},
+ {t:"Wie speichert ein Tag Daten?", h:
+  "<p>Auf Tags liegen die Daten im Format <strong>NDEF</strong> (NFC Data Exchange Format). Ein NDEF-Datensatz hat einen Kopf mit Typ und Länge und danach die Nutzdaten, zum Beispiel einen Link oder einen Text.</p>"+
+  "<p>Der Speicher ist winzig: Ein NTAG215 fasst 504 Byte. Das reicht für einen Link, aber nicht für ein Foto. Deshalb steht auf dem Tag nur die Adresse, und die Inhalte liegen auf einer Webseite.</p>"+
+  "<div class=\"fact\"><strong>Probier es selbst:</strong> Auf Station 5 siehst du, wie aus einem Link die echten Bytes auf dem Chip werden.</div>"},
+ {t:"NFC im Alltag", h:
+  "<p>Dasselbe Prinzip steckt in vielen Dingen, die du täglich benutzt:</p>"+
+  "<dl><dt>Bezahlen mit Handy oder Girocard</dt><dd>Der Chip sendet verschlüsselte Zahlungsdaten an das Terminal.</dd>"+
+  "<dt>Personalausweis</dt><dd>Im Ausweis steckt ein Chip mit gesicherten Daten, die nur mit PIN ausgelesen werden.</dd>"+
+  "<dt>Fahrkarten und Hotelschlüssel</dt><dd>Der Chip enthält eine Kennung, die das Lesegerät prüft.</dd>"+
+  "<dt>Haustiere und Bibliotheken</dt><dd>Kleine Chips speichern eine Nummer, die in einer Datenbank nachgeschlagen wird.</dd></dl>"+
+  "<div class=\"fact\">Überall gilt: Auf dem Chip steht oft nur eine Nummer. Die eigentlichen Daten liegen in einer Datenbank.</div>"},
+ {t:"Wie sicher ist NFC?", h:
+  "<p>Das hängt vom Chip ab.</p>"+
+  "<p><strong>Einfache Tags</strong> wie dieser an der Wand sind frei lesbar und lassen sich kopieren. Dort sollte nie etwas Geheimes stehen.</p>"+
+  "<p><strong>Bezahl- und Ausweischips</strong> verschlüsseln die Übertragung. Beim Bezahlen wird außerdem ein Einmal-Code (Token) erzeugt. Wird er abgefangen, ist er wertlos, weil er nur einmal gilt.</p>"+
+  "<p>Dazu kommt die kurze Reichweite von etwa 4 cm. Mitlesen aus der Ferne ist schwer, aber nicht unmöglich.</p>"+
+  "<div class=\"fact\"><strong>Fazit:</strong> NFC ist praktisch und für Alltagszwecke sicher genug, wenn Geheimes verschlüsselt wird. Ein Link-Tag ist dafür nicht gedacht.</div>"},
+ {t:"NDEF-Rechner", custom:"ndef"},
+ {t:"Abschluss-Quiz", custom:"quiz"}
+];
+var Q = [
+ {q:"Warum braucht ein passiver NFC-Tag keine Batterie?", o:["Er hat einen sehr kleinen Akku.","Er bekommt Energie aus dem Magnetfeld des Lesegeräts.","Er nutzt Sonnenlicht."],a:1,e:"Das Lesegerät erzeugt ein Magnetfeld, aus dem der Chip seine Energie zieht."},
+ {q:"Wie groß ist die typische Reichweite von NFC?", o:["ca. 4 cm","ca. 4 m","ca. 40 m"],a:0,e:"NFC funktioniert nur im Nahfeld, deshalb ist die Reichweite sehr kurz."},
+ {q:"Wie heißt das Datenformat auf NFC-Tags?", o:["HTML","NDEF","JPEG"],a:1,e:"NDEF steht für NFC Data Exchange Format."},
+ {q:"Ein einfacher Tag mit Link: sicher oder unsicher für Geheimes?", o:["Sicher, weil der Chip so klein ist.","Unsicher, er ist frei lesbar und kopierbar.","Sicher, weil er keine Batterie hat."],a:1,e:"Einfache Tags haben keinen Schutz. Jeder mit einem Handy kann sie lesen."},
+ {q:"Warum ist Bezahlen per Handy sicherer als ein einfacher Tag?", o:["Weil das Handy teurer ist.","Weil Verschlüsselung und Einmal-Token genutzt werden.","Weil die Daten gar nicht übertragen werden."],a:1,e:"Ein abgefangener Token ist wertlos, da er nur einmal gültig ist."}
+];
+var dots=document.getElementById("dots"),view=document.getElementById("view"),foot=document.getElementById("foot");
+for(var i=1;i<=S.length;i++){var li=document.createElement("li"),a=document.createElement("a");a.href="#"+i;a.textContent=i;a.setAttribute("aria-label","Station "+i+": "+S[i-1].t);li.appendChild(a);dots.appendChild(li);}
+function el(tag,cls,txt){var x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x;}
+function navBar(n){var d=el("div","nav");
+ var p=el("a","btn alt",n>1?"Zurück":"Start");p.href=n>1?"#"+(n-1):"#start";d.appendChild(p);
+ if(n<S.length){var x=el("a","btn","Weiter");x.href="#"+(n+1);d.appendChild(x);}return d;}
+function toHex(n){return (n<16?"0":"")+n.toString(16).toUpperCase();}
+function ndef(root){
+ root.appendChild(el("p",null,"Wenn du einen Link auf einen Tag schreibst, speichert die App ihn als NDEF-Datensatz. Gib einen Link ein und sieh dir die Bytes an:"));
+ var inp=el("input");inp.type="text";inp.value="https://www.beispiel.de";inp.setAttribute("aria-label","Link eingeben");inp.autocomplete="off";inp.autocapitalize="off";inp.spellcheck=false;root.appendChild(inp);
+ var out=el("div");root.appendChild(out);
+ function run(){
+  out.textContent="";
+  var url=inp.value.trim();if(!url){out.appendChild(el("p","small","Gib oben einen Link ein."));return;}
+  var pre=[["https://www.",2],["http://www.",1],["https://",4],["http://",3]],code=0,rest=url;
+  for(var i=0;i<pre.length;i++){if(url.indexOf(pre[i][0])===0){code=pre[i][1];rest=url.slice(pre[i][0].length);break;}}
+  var data=Array.prototype.slice.call(new TextEncoder().encode(rest));
+  var plen=data.length+1;
+  if(plen>255){out.appendChild(el("p","small","Der Link ist zu lang für einen kurzen NDEF-Datensatz."));return;}
+  var box=el("div","bytes");
+  function add(cls,txt){box.appendChild(el("span","b "+cls,txt));}
+  add("b1","D1");add("b2","01");add("b3",toHex(plen));add("b4","55");add("b5","0"+code);
+  for(var j=0;j<data.length;j++)add("b6",toHex(data[j]));
+  out.appendChild(box);
+  var total=5+data.length;
+  out.appendChild(el("p",null,"Gesamt: "+total+" Byte. Ein NTAG215 hat 504 Byte Platz, du nutzt also "+Math.round(total/504*100)+" %."));
+  var dl=el("dl");
+  var rows=[["D1","Kopf: Das ist ein einzelner, kurzer Datensatz mit bekanntem Typ."],["01","Länge des Typs: 1 Byte."],[toHex(plen),"Länge der Nutzdaten: "+plen+" Byte."],["55","Typ: der Buchstabe „U“ in ASCII, das steht für URI (Link)."],["0"+code,code?"Kürzel für den Anfang des Links, damit spart der Tag Platz.":"Kein Kürzel, der Link steht komplett auf dem Tag."],["…","Der Rest des Links, Zeichen für Zeichen als ASCII-Code."]];
+  rows.forEach(function(r){dl.appendChild(el("dt",null,r[0]));dl.appendChild(el("dd",null,r[1]));});
+  out.appendChild(dl);
+ }
+ inp.addEventListener("input",run);run();
+}
+function quiz(root){
+ var i=0,score=0;
+ function show(){
+  root.textContent="";
+  if(i>=Q.length){
+   var w=el("div","win");
+   if(score===Q.length){w.appendChild(el("div","big","🔓"));w.appendChild(el("h2",null,"Freigeschaltet!"));w.appendChild(el("p",null,"5 von 5 richtig. Du hast NFC verstanden."));}
+   else{w.appendChild(el("div","big","🔒"));w.appendChild(el("h2",null,score+" von "+Q.length+" richtig"));w.appendChild(el("p",null,"Für die Freischaltung brauchst du alle 5. Versuch es noch einmal."));}
+   var b=el("button","btn","Quiz neu starten");b.type="button";b.onclick=function(){i=0;score=0;show();};w.appendChild(b);root.appendChild(w);return;}
+  var q=Q[i];
+  root.appendChild(el("p","small","Frage "+(i+1)+" von "+Q.length));
+  root.appendChild(el("p","q",q.q));
+  var o=el("div","opts"),fb=el("p","fb"),nx=el("button","btn","");nx.type="button";nx.style.display="none";
+  q.o.forEach(function(t,k){var b=el("button","opt",t);b.type="button";b.onclick=function(){
+   var all=o.children;for(var m=0;m<all.length;m++){all[m].disabled=true;}
+   if(k===q.a){score++;b.className="opt right";fb.textContent="Richtig. "+q.e;}
+   else{b.className="opt wrong";all[q.a].className="opt right";fb.textContent="Leider falsch. "+q.e;}
+   nx.textContent=i<Q.length-1?"Nächste Frage":"Ergebnis ansehen";nx.style.display="inline-block";nx.focus();};
+   o.appendChild(b);});
+  nx.onclick=function(){i++;show();};
+  root.appendChild(o);root.appendChild(fb);root.appendChild(nx);
+ }
+ show();
+}
+function start(){
+ view.textContent="";
+ var p=el("span","pulse");p.setAttribute("aria-hidden","true");
+ var h=el("h1");h.appendChild(p);h.appendChild(document.createTextNode("NFC im Alltag"));
+ view.appendChild(h);
+ view.appendChild(el("p",null,"Wie kann ein Chip ohne Batterie Daten übertragen, und wie sicher ist das? Sechs Stationen beantworten das. Du hast diese Seite mit einem NFC-Tag geöffnet, also hast du schon die erste Antwort erlebt."));
+ var a=el("a","btn","Zu Station 1");a.href="#1";view.appendChild(a);
+}
+function render(){
+ var h=location.hash.replace("#",""),n=parseInt(h,10);
+ var links=dots.querySelectorAll("a");for(var k=0;k<links.length;k++){links[k].removeAttribute("aria-current");}
+ if(!n||n<1||n>S.length){start();foot.textContent="";document.title="NFC im Alltag";return;}
+ links[n-1].setAttribute("aria-current","page");
+ var s=S[n-1];view.textContent="";
+ view.appendChild(el("h2",null,"Station "+n+": "+s.t));
+ if(s.custom==="ndef"){ndef(view);}
+ else if(s.custom==="quiz"){quiz(view);}
+ else{var d=el("div");d.innerHTML=s.h;view.appendChild(d);}
+ view.appendChild(navBar(n));
+ foot.textContent="Station "+n+" von "+S.length;
+ document.title="Station "+n+": "+s.t;
+ window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",render);render();
+</script>
+</body>
+</html>
