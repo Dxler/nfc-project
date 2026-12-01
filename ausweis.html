@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digitaler Schülerausweis (Demo)</title>
+<style>
+:root{--bg:#eef3f6;--surface:#ffffff;--ink:#12283a;--muted:#546a7b;--line:#cfdae2;--accent:#0a8f7d;--accent-ink:#ffffff;--hl:#e3f4f1;--warn:#fff3cd;--warn-ink:#5c4400;--ok:#1b7f3b;--bad:#b3261e;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1a24;--surface:#16273a;--ink:#e6eef4;--muted:#9bb0c0;--line:#2a3f54;--accent:#2ec4ad;--accent-ink:#06231e;--hl:#183b3a;--warn:#3d3210;--warn-ink:#ffe08a;--ok:#4cd07d;--bad:#ff7a6b;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+main{max-width:460px;margin:0 auto;padding:18px 16px 40px}
+.demo{background:var(--warn);color:var(--warn-ink);padding:8px 12px;border-radius:8px;font-weight:700;font-size:.9rem;margin-bottom:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.top{background:var(--accent);color:var(--accent-ink);padding:14px 18px}
+.top strong{display:block;font-size:1.15rem}
+.top span{font-size:.9rem;opacity:.9}
+.body{display:flex;gap:16px;padding:18px}
+.photo{flex:0 0 92px;height:116px;border-radius:10px;background:var(--hl);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;color:var(--accent)}
+dl{margin:0}
+dt{font-size:.8rem;color:var(--muted);margin-top:6px}
+dt:first-child{margin-top:0}
+dd{margin:0;font-weight:600}
+.status{margin:0 18px 18px;padding:14px;border-radius:10px;border:3px solid var(--line);font-size:1.3rem;font-weight:800;text-align:center}
+.status.ok{border-color:var(--ok);color:var(--ok)}
+.status.bad{border-color:var(--bad);color:var(--bad)}
+.msg{padding:22px 18px;font-weight:600}
+.note{margin-top:16px;font-size:.9rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<div class="demo">DEMO-PROTOTYP für ein Schulprojekt. Kein gültiger Ausweis.</div>
+<section class="card" id="card" aria-live="polite"><p class="msg">Lade Ausweis …</p></section>
+<p class="note">Der Tag enthält nur einen Link mit einer Kennung. Die Daten und die Prüfung kommen aus einer Tabelle.</p>
+</main>
+<script>
+// ===== NUR DIESE ZWEI ZEILEN ANPASSEN =====
+var SHEET_URL="HIER_LINK_EINFUEGEN";
+var SCHULE="Musterschule";
+// ==========================================
+
+var card=document.getElementById("card");
+function el(tag,cls,txt){var x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x;}
+function msg(t){card.textContent="";card.appendChild(el("p","msg",t));}
+function parseCSV(t){
+ var rows=[],row=[],f="",q=false;
+ for(var i=0;i<t.length;i++){var c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+  else if(c==='"')q=true;
+  else if(c===","){row.push(f);f="";}
+  else if(c==="\n"){row.push(f);rows.push(row);row=[];f="";}
+  else if(c!=="\r")f+=c;}
+ if(f!==""||row.length){row.push(f);rows.push(row);}
+ return rows;
+}
+function parseDate(s){
+ s=(s||"").trim();var m;
+ if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)))return new Date(+m[1],+m[2]-1,+m[3],23,59,59);
+ if((m=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/)))return new Date(+m[3],+m[2]-1,+m[1],23,59,59);
+ if((m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)))return new Date(+m[3],+m[1]-1,+m[2],23,59,59);
+ return null;
+}
+function show(p){
+ card.textContent="";
+ var top=el("div","top");top.appendChild(el("strong",null,SCHULE));top.appendChild(el("span",null,"Digitaler Schülerausweis"));card.appendChild(top);
+ var body=el("div","body");
+ body.appendChild(el("div","photo",p.name.split(" ").map(function(w){return w.charAt(0);}).join("")));
+ var dl=el("dl");
+ [["Name",p.name],["Klasse",p.klasse],["Gültig bis",p.gueltig_bis]].forEach(function(r){dl.appendChild(el("dt",null,r[0]));dl.appendChild(el("dd",null,r[1]));});
+ body.appendChild(dl);card.appendChild(body);
+ var d=parseDate(p.gueltig_bis),ok=d&&d>=new Date();
+ card.appendChild(el("div","status "+(ok?"ok":"bad"),ok?"GÜLTIG":"ABGELAUFEN"));
+}
+var id=new URLSearchParams(location.search).get("id");
+if(!id){msg("Kein Ausweis angegeben. Der Link braucht ?id=…");}
+else if(SHEET_URL.indexOf("http")!==0){msg("Der Tabellen-Link fehlt noch im Code (Zeile SHEET_URL).");}
+else{
+ fetch(SHEET_URL,{cache:"no-store"}).then(function(r){return r.text();}).then(function(t){
+  var rows=parseCSV(t),head=rows[0].map(function(h){return h.trim().toLowerCase();}),found=null;
+  for(var i=1;i<rows.length;i++){var o={};head.forEach(function(h,k){o[h]=(rows[i][k]||"").trim();});if(o.id===id){found=o;break;}}
+  if(found)show(found);
+  else{card.textContent="";card.appendChild(el("p","msg","Kein Ausweis gefunden."));card.appendChild(el("div","status bad","NICHT GÜLTIG"));}
+ }).catch(function(){msg("Die Tabelle konnte nicht geladen werden. Ist sie im Web veröffentlicht?");});
+}
+</script>
+</body>
+</html>
