@@ -32,33 +32,17 @@ dd{margin:0;font-weight:600}
 <main>
 <div class="demo">DEMO-PROTOTYP für ein Schulprojekt. Kein gültiger Ausweis.</div>
 <section class="card" id="card" aria-live="polite"><p class="msg">Lade Ausweis …</p></section>
-<p class="note">Der Tag enthält nur einen Link mit einer Kennung. Die Daten und die Prüfung kommen aus einer Tabelle.</p>
+<p class="note">Der Tag enthält nur einen Link mit einer Kennung. Die Daten und die Prüfung kommen aus einer Liste. Version 3, Liste im Code.</p>
 </main>
 <script>
-// ===== NUR DIESE ZWEI ZEILEN ANPASSEN =====
-var SHEET_URL="schueler.csv";
+var LISTE="id,name,klasse,gueltig_bis\nk7x9q2,Max Mustermann,10b,2027-07-31\nm3p8w5,Erika Beispiel,10b,2027-07-31\nz1a4b9,Tom Test,9a,2024-07-31";
 var SCHULE="Musterschule";
-// ==========================================
-
 var card=document.getElementById("card");
 function el(tag,cls,txt){var x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x;}
 function msg(t){card.textContent="";card.appendChild(el("p","msg",t));}
-function parseCSV(t){
- var rows=[],row=[],f="",q=false;
- for(var i=0;i<t.length;i++){var c=t[i];
-  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
-  else if(c==='"')q=true;
-  else if(c===","){row.push(f);f="";}
-  else if(c==="\n"){row.push(f);rows.push(row);row=[];f="";}
-  else if(c!=="\r")f+=c;}
- if(f!==""||row.length){row.push(f);rows.push(row);}
- return rows;
-}
 function parseDate(s){
  s=(s||"").trim();var m;
  if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)))return new Date(+m[1],+m[2]-1,+m[3],23,59,59);
- if((m=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/)))return new Date(+m[3],+m[2]-1,+m[1],23,59,59);
- if((m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)))return new Date(+m[3],+m[1]-1,+m[2],23,59,59);
  return null;
 }
 function show(p){
@@ -74,14 +58,11 @@ function show(p){
 }
 var id=new URLSearchParams(location.search).get("id");
 if(!id){msg("Kein Ausweis angegeben. Der Link braucht ?id=…");}
-else if(!SHEET_URL){msg("Der Tabellen-Link fehlt noch im Code (Zeile SHEET_URL).");}
 else{
- fetch(SHEET_URL,{cache:"no-store"}).then(function(r){return r.text();}).then(function(t){
-  var rows=parseCSV(t),head=rows[0].map(function(h){return h.trim().toLowerCase();}),found=null;
-  for(var i=1;i<rows.length;i++){var o={};head.forEach(function(h,k){o[h]=(rows[i][k]||"").trim();});if(o.id===id){found=o;break;}}
-  if(found)show(found);
-    else{card.textContent="";card.appendChild(el("p","msg","Gesucht: "+id+" | Spalten: "+head.join(" / ")+" | Ids in der Liste: "+rows.slice(1).map(function(r){return r[0];}).join(" / ")));card.appendChild(el("div","status bad","NICHT GÜLTIG"));}
- }).catch(function(){msg("Die Tabelle konnte nicht geladen werden. Ist sie im Web veröffentlicht?");});
+ var rows=LISTE.split("\n").map(function(z){return z.split(",");}),head=rows[0],found=null;
+ for(var i=1;i<rows.length;i++){if(rows[i][0].trim()===id.trim()){found={};head.forEach(function(h,k){found[h]=(rows[i][k]||"").trim();});break;}}
+ if(found)show(found);
+ else{card.textContent="";card.appendChild(el("p","msg","Kein Ausweis gefunden."));card.appendChild(el("div","status bad","NICHT GÜLTIG"));}
 }
 </script>
 </body>
