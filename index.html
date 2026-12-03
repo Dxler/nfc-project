@@ -15,6 +15,7 @@ main{max-width:480px;margin:0 auto;padding:16px}
 .anwesend{background:#e2f3e8;color:#176b34}
 .verspaetet{background:#ffefd6;color:#8f5200}
 .fehlend{background:#fce6e4;color:#a8241d}
+.krank{background:#e9e4fa;color:#4b2e9e}
 button,select,input{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid #c9d3e0;background:#fff;color:#14233a}
 .person{display:flex;gap:16px;align-items:center;padding:20px}
 .avatar{width:76px;height:76px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:1.7rem;font-weight:800;color:#fff;background:#0e8c8a}
@@ -29,16 +30,17 @@ button,select,input{font:inherit;padding:8px 10px;border-radius:10px;border:1px 
 <section class="panel">
  <div class="top"><b>Musterschule Beispielstadt</b>Digitaler Schülerausweis · Demo</div>
  <div class="person"><div class="avatar" id="kuerzel"></div><div><div class="name" id="name"></div><div id="klasse"></div></div></div>
- <div class="result" id="status"><div class="haken">✓</div><div id="text"></div><small id="zeit"></small></div>
+ <div class="result" id="status"><div class="haken" id="symbol"></div><div id="text"></div><small id="zeit"></small></div>
 </section>
 </main>
 <script>
-var SCHUELER={k7x9q2:["Alex Sonnenschein","10b"],m3p8w5:["Kim Wolkenlos","10b"],z1a4b9:["Robin Regenbogen","9a"]};
+var SCHUELER={k7x9q2:["Alex Sonnenschein","10b"],m3p8w5:["Kim Wolkenlos","10b"],z1a4b9:["Robin Regenbogen","9a"],t7c2d4:["Toni Testwolke","7"]};
 try{Object.assign(SCHUELER,JSON.parse(localStorage.getItem("demo-schueler"))||{});}catch(e){}
-var LABEL={anwesend:"Anwesend",verspaetet:"Verspätet",fehlend:"Fehlend"};
+var LABEL={anwesend:"Anwesend",verspaetet:"Verspätet",fehlend:"Fehlend",krank:"Krank gemeldet"};
+var SYMBOL={anwesend:"✓",verspaetet:"!",fehlend:"✗",krank:"✚"};
 var KEY="demo-anwesenheit-"+new Date().toDateString();
 function laden(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
-function speichern(a){localStorage.setItem(KEY,JSON.stringify(a));}
+function speichern(a){try{localStorage.setItem(KEY,JSON.stringify(a));}catch(e){}}
 function uhr(){return new Date().toTimeString().slice(0,5);}
 var id=new URLSearchParams(location.search).get("id")||"k7x9q2";
 if(!SCHUELER[id]){document.body.textContent="Unbekannter Ausweis";throw 0;}
@@ -52,10 +54,10 @@ function setze(e,t){document.getElementById(e).textContent=t;}
 setze("name",SCHUELER[id][0]);
 setze("klasse","Klasse "+SCHUELER[id][1]);
 setze("kuerzel",SCHUELER[id][0].split(" ").map(function(w){return w[0];}).join(""));
+setze("symbol",SYMBOL[alle[id].status]);
 setze("text",LABEL[alle[id].status]);
 setze("zeit","Erfasst um "+alle[id].zeit+" Uhr");
 document.getElementById("status").className="result "+alle[id].status;
 </script>
 </body>
 </html>
- 
