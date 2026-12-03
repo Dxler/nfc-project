@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schüler anlegen Demo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef2f7;color:#14233a;font:16px/1.5 system-ui,sans-serif}
+main{max-width:480px;margin:0 auto;padding:16px}
+.demo{background:#fff1bd;color:#574100;padding:8px 12px;border-radius:10px;font-weight:700;font-size:.85rem;text-align:center;margin-bottom:14px}
+.panel{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(10,20,50,.1);margin-bottom:14px}
+.top{padding:20px;color:#fff;background:linear-gradient(135deg,#233f8f,#0e8c8a)}
+.top b{display:block;font-size:1.25rem}
+.anwesend{background:#e2f3e8;color:#176b34}
+.verspaetet{background:#ffefd6;color:#8f5200}
+.fehlend{background:#fce6e4;color:#a8241d}
+button,select,input{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid #c9d3e0;background:#fff;color:#14233a}
+.in{padding:16px}
+.in input{width:100%;margin-bottom:10px}
+.link{word-break:break-all;font-size:.85rem;margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+<div class="demo">DEMO für ein Schulprojekt. Erfundene Schule und Personen. Kein gültiger Ausweis.</div>
+<p><a href="lehrer.html">← Zur Lehrerseite</a></p>
+<section class="panel"><div class="top"><b>Schüler anlegen</b>Bitte nur erfundene Namen · Demo</div>
+<form class="in" id="form">
+ <input id="name" placeholder="Erfundener Name" required maxlength="40">
+ <input id="klasse" placeholder="Klasse, z. B. 8c" required maxlength="6">
+ <button>Anlegen</button>
+</form></section>
+<div id="liste"></div>
+</main>
+<script>
+function eigene(){try{return JSON.parse(localStorage.getItem("demo-schueler"))||{};}catch(e){return {};}}
+function merken(a){localStorage.setItem("demo-schueler",JSON.stringify(a));}
+function neu(tag,klasse,text){var n=document.createElement(tag);n.className=klasse;n.textContent=text;return n;}
+function zeigen(){
+ var liste=document.getElementById("liste"),a=eigene();
+ liste.textContent="";
+ Object.keys(a).forEach(function(id){
+  var box=neu("section","panel",""),innen=neu("div","in","");
+  var url=new URL("index.html?id="+id,location.href).href;
+  var kopieren=neu("button","","Link kopieren"),weg=neu("button","","Löschen");
+  kopieren.onclick=function(){navigator.clipboard.writeText(url).then(function(){kopieren.textContent="Kopiert ✓";},function(){prompt("Link kopieren:",url);});};
+  weg.onclick=function(){var b=eigene();delete b[id];merken(b);zeigen();};
+  innen.append(neu("b","",a[id][0]+" ("+a[id][1]+")"),neu("div","","ID: "+id),neu("div","link",url),kopieren," ",weg);
+  box.appendChild(innen);liste.appendChild(box);
+ });
+}
+document.getElementById("form").onsubmit=function(ev){
+ ev.preventDefault();
+ var name=document.getElementById("name").value.trim(),klasse=document.getElementById("klasse").value.trim();
+ if(!name||!klasse)return;
+ var a=eigene(),id="s"+Math.random().toString(36).slice(2,7);
+ a[id]=[name,klasse];merken(a);ev.target.reset();zeigen();
+};
+zeigen();
+</script>
+</body>
+</html>
+ 
