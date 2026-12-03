@@ -31,6 +31,7 @@ button,select,input{font:inherit;padding:8px 10px;border-radius:10px;border:1px 
  <input id="klasse" placeholder="Klasse, z. B. 8c" required maxlength="6">
  <button>Anlegen</button>
 </form></section>
+<div class="in"><input id="suche" type="search" placeholder="🔍 Name, Klasse oder ID suchen" aria-label="Schüler suchen"></div>
 <div id="liste"></div>
 </main>
 <script>
@@ -40,12 +41,15 @@ function neu(tag,klasse,text){var n=document.createElement(tag);n.className=klas
 function zeigen(){
  var liste=document.getElementById("liste"),a=eigene();
  liste.textContent="";
- Object.keys(a).forEach(function(id){
+ var wort=document.getElementById("suche").value.trim().toLowerCase();
+ var treffer=Object.keys(a).filter(function(id){return (a[id][0]+" "+a[id][1]+" "+id).toLowerCase().indexOf(wort)>-1;});
+ if(!treffer.length)liste.appendChild(neu("p","",wort?"Nichts gefunden.":"Noch keine Schüler angelegt."));
+ treffer.forEach(function(id){
   var box=neu("section","panel",""),innen=neu("div","in","");
   var url=new URL("index.html?id="+id,location.href).href;
   var kopieren=neu("button","","Link kopieren"),weg=neu("button","","Löschen");
   kopieren.onclick=function(){navigator.clipboard.writeText(url).then(function(){kopieren.textContent="Kopiert ✓";},function(){prompt("Link kopieren:",url);});};
-  weg.onclick=function(){var b=eigene();delete b[id];merken(b);zeigen();};
+  weg.onclick=function(){if(!confirm(a[id][0]+" wirklich löschen?"))return;var b=eigene();delete b[id];merken(b);zeigen();};
   innen.append(neu("b","",a[id][0]+" ("+a[id][1]+")"),neu("div","","ID: "+id),neu("div","link",url),kopieren," ",weg);
   box.appendChild(innen);liste.appendChild(box);
  });
@@ -55,8 +59,9 @@ document.getElementById("form").onsubmit=function(ev){
  var name=document.getElementById("name").value.trim(),klasse=document.getElementById("klasse").value.trim();
  if(!name||!klasse)return;
  var a=eigene(),id="s"+Math.random().toString(36).slice(2,7);
- a[id]=[name,klasse];merken(a);ev.target.reset();zeigen();
+ a[id]=[name,klasse];merken(a);ev.target.reset();document.getElementById("suche").value="";zeigen();
 };
+document.getElementById("suche").oninput=zeigen;
 zeigen();
 </script>
 </body>
