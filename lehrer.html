@@ -23,6 +23,8 @@ button,select,input{font:inherit;padding:8px 10px;border-radius:10px;border:1px 
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .wahlknopf{display:block;width:100%;margin-bottom:10px;padding:16px;font-weight:700;text-align:left}
 [hidden]{display:none}
+#meldung{padding:12px;border-radius:12px;font-weight:700}
+#meldung:empty{display:none}
 </style>
 </head>
 <body>
@@ -32,6 +34,8 @@ button,select,input{font:inherit;padding:8px 10px;border-radius:10px;border:1px 
 <div id="auswahl"></div>
 <div id="klassenansicht">
 <p><button id="zurueck"></button></p>
+<p><button id="scanner">📶 NFC-Scanner starten</button></p>
+<p id="meldung" role="status"></p>
 <div class="stats" id="zaehler"></div>
 <section class="panel" id="liste"></section>
 <p><a href="verwaltung.html">➕ Neuen Schüler anlegen</a></p>
@@ -91,6 +95,28 @@ function zeigen(){
  });
 }
 document.getElementById("zurueck").onclick=function(){waehle(lehrer,"");};
+function melde(text,art){var m=document.getElementById("meldung");m.className=art;m.textContent=text;}
+function chipGelesen(url){
+ var id="";try{id=new URL(url).searchParams.get("id");}catch(e){}
+ if(!Object.prototype.hasOwnProperty.call(SCHUELER,id)){melde("Unbekannter Chip","fehlend");return;}
+ var a=laden(),schon=!!a[id];
+ if(!schon){var beginn=localStorage.getItem("demo-beginn")||"08:00";a[id]={status:uhr()<=beginn?"anwesend":"verspaetet",zeit:uhr()};speichern(a);}
+ melde((schon?"Schon erfasst: ":"Zuletzt gescannt: ")+SCHUELER[id][0]+" ("+SCHUELER[id][1]+"), "+a[id].zeit+" Uhr",a[id].status);
+ if(navigator.vibrate)navigator.vibrate(150);
+ zeigen();
+}
+document.getElementById("scanner").onclick=function(){
+ var knopf=this;
+ if(!("NDEFReader" in window)){melde("Der Scanner geht nur mit Chrome auf Android-Handys mit NFC.","verspaetet");return;}
+ var leser=new NDEFReader();
+ leser.onreading=function(ev){
+  var r=ev.message.records.find(function(x){return x.recordType==="url";});
+  chipGelesen(r?new TextDecoder().decode(r.data):"");
+ };
+ leser.onreadingerror=function(){melde("Chip nicht lesbar, bitte nochmal.","fehlend");};
+ leser.scan().then(function(){knopf.disabled=true;knopf.textContent="📶 Scanner läuft – Chip dranhalten";})
+ .catch(function(e){melde("Scanner nicht gestartet: "+e.message,"fehlend");});
+};
 var feld=document.getElementById("beginn");
 feld.value=localStorage.getItem("demo-beginn")||"08:00";
 feld.onchange=function(){localStorage.setItem("demo-beginn",feld.value);};
