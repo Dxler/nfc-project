@@ -7,18 +7,20 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#eef2f7;color:#14233a;font:16px/1.5 system-ui,sans-serif}
-main{max-width:420px;margin:0 auto;padding:16px}
+main{max-width:480px;margin:0 auto;padding:16px}
 .demo{background:#fff1bd;color:#574100;padding:8px 12px;border-radius:10px;font-weight:700;font-size:.85rem;text-align:center;margin-bottom:14px}
-.panel{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(10,20,50,.1)}
+.panel{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(10,20,50,.1);margin-bottom:14px}
 .top{padding:20px;color:#fff;background:linear-gradient(135deg,#233f8f,#0e8c8a)}
 .top b{display:block;font-size:1.25rem}
-.person{display:flex;gap:16px;align-items:center;padding:20px}
-.avatar{width:76px;height:76px;border-radius:16px;display:grid;place-items:center;font-size:1.7rem;font-weight:800;color:#fff;background:#0e8c8a}
-.name{font-size:1.35rem;font-weight:800}
-.result{margin:0 16px 16px;padding:14px;border-radius:12px;text-align:center;font-weight:800}
 .anwesend{background:#e2f3e8;color:#176b34}
 .verspaetet{background:#ffefd6;color:#8f5200}
 .fehlend{background:#fce6e4;color:#a8241d}
+button,select,input{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid #c9d3e0;background:#fff;color:#14233a}
+.person{display:flex;gap:16px;align-items:center;padding:20px}
+.avatar{width:76px;height:76px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:1.7rem;font-weight:800;color:#fff;background:#0e8c8a}
+.name{font-size:1.35rem;font-weight:800}
+.result{margin:0 16px 16px;padding:18px;border-radius:14px;text-align:center;font-weight:800;font-size:1.4rem}
+.haken{font-size:3rem;line-height:1}
 </style>
 </head>
 <body>
@@ -26,31 +28,32 @@ main{max-width:420px;margin:0 auto;padding:16px}
 <div class="demo">DEMO für ein Schulprojekt. Erfundene Schule und Personen. Kein gültiger Ausweis.</div>
 <section class="panel">
  <div class="top"><b>Musterschule Beispielstadt</b>Digitaler Schülerausweis · Demo</div>
- <div class="person">
-  <div class="avatar" id="kuerzel"></div>
-  <div><div class="name" id="name"></div><div id="klasse"></div></div>
- </div>
- <div class="result" id="status"></div>
+ <div class="person"><div class="avatar" id="kuerzel"></div><div><div class="name" id="name"></div><div id="klasse"></div></div></div>
+ <div class="result" id="status"><div class="haken">✓</div><div id="text"></div><small id="zeit"></small></div>
 </section>
 </main>
 <script>
 var SCHUELER={k7x9q2:["Alex Sonnenschein","10b"],m3p8w5:["Kim Wolkenlos","10b"],z1a4b9:["Robin Regenbogen","9a"]};
-var id=new URLSearchParams(location.search).get("id");
+var LABEL={anwesend:"Anwesend",verspaetet:"Verspätet",fehlend:"Fehlend"};
+var KEY="demo-anwesenheit-"+new Date().toDateString();
+function laden(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
+function speichern(a){localStorage.setItem(KEY,JSON.stringify(a));}
+function uhr(){return new Date().toTimeString().slice(0,5);}
+var id=new URLSearchParams(location.search).get("id")||"k7x9q2";
 if(!SCHUELER[id]){document.body.textContent="Unbekannter Ausweis";throw 0;}
-var d=new Date();
-var KEY="demo-anwesenheit-"+d.toDateString();
-var alle=JSON.parse(localStorage.getItem(KEY)||"{}");
+var alle=laden();
 if(!alle[id]){
- var zeit=d.toTimeString().slice(0,5);
- alle[id]={status:zeit<="08:00"?"anwesend":"verspaetet",zeit:zeit};
- localStorage.setItem(KEY,JSON.stringify(alle));
+ var beginn=localStorage.getItem("demo-beginn")||"08:00";
+ alle[id]={status:uhr()<=beginn?"anwesend":"verspaetet",zeit:uhr()};
+ speichern(alle);
 }
-document.getElementById("name").textContent=SCHUELER[id][0];
-document.getElementById("klasse").textContent="Klasse "+SCHUELER[id][1];
-document.getElementById("kuerzel").textContent=SCHUELER[id][0].split(" ").map(function(w){return w[0];}).join("");
-var s=document.getElementById("status");
-s.className="result "+alle[id].status;
-s.textContent=(alle[id].status==="anwesend"?"Anwesend":"Verspätet")+" · "+alle[id].zeit+" Uhr";
+function setze(e,t){document.getElementById(e).textContent=t;}
+setze("name",SCHUELER[id][0]);
+setze("klasse","Klasse "+SCHUELER[id][1]);
+setze("kuerzel",SCHUELER[id][0].split(" ").map(function(w){return w[0];}).join(""));
+setze("text",LABEL[alle[id].status]);
+setze("zeit","Erfasst um "+alle[id].zeit+" Uhr");
+document.getElementById("status").className="result "+alle[id].status;
 </script>
 </body>
 </html>
