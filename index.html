@@ -12,10 +12,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-app
 main{max-width:440px;margin:0 auto;padding:16px 16px 40px}
 .demo{background:var(--demo);color:var(--demoink);padding:8px 12px;border-radius:10px;font-weight:700;font-size:.85rem;margin-bottom:14px;text-align:center}
 
-/* Hologramm-Effekt für die Karte */
-.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.14)}
-.card::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0) 0%,rgba(255,255,255,0.25) 50%,rgba(255,255,255,0) 100%);mix-blend-mode:overlay;pointer-events:none;opacity:0.6;animation:holo 6s ease infinite;}
-@keyframes holo{0%{transform:translate(-100%,-100%)}50%{transform:translate(100%,100%)}100%{transform:translate(-100%,-100%)}}
+/* Verbesserter, interaktiver Hologramm-Effekt */
+.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.14);transition:transform 0.1s ease}
+.card::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.4) 45%, rgba(0, 255, 200, 0.2) 50%, rgba(255, 0, 150, 0.2) 55%, transparent 70%);mix-blend-mode:color-dodge;pointer-events:none;opacity:0.7;background-size: 200% 200%;animation:holoMove 5s ease infinite;}
+@keyframes holoMove{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
 
 .top{padding:20px 20px 18px;color:#fff;background:repeating-linear-gradient(135deg,rgba(255,255,255,.06) 0 10px,transparent 10px 20px),linear-gradient(135deg,var(--c1),var(--c2))}
 .school{font-size:1.25rem;font-weight:800;line-height:1.25}
@@ -46,11 +46,13 @@ main{max-width:440px;margin:0 auto;padding:16px 16px 40px}
 .badge.anwesend{background:var(--okbg);color:var(--ok)}
 .badge.verspaetet{background:var(--warnbg);color:var(--warn)}
 .badge.fehlt{background:var(--badbg);color:var(--bad)}
+.t-btn{padding:6px 12px;font-size:.8rem;font-weight:600;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;transition:background .2s}
+.t-btn:hover{background:var(--line)}
 </style>
 </head>
 <body>
 <main>
-<div class="demo">DEMO-PROTOTYP für ein Schulprojekt. NFC-Ausweis mit Live-Status.</div>
+<div class="demo">DEMO-PROTOTYP für ein Schulprojekt. NFC-Ausweis mit Live-Anwesenheit.</div>
 <section class="card" id="card" aria-live="polite"><p class="msg">Lade Ausweis …</p></section>
 <p class="note">Füge <code style="background:var(--line);padding:2px 6px;border-radius:4px">?teacher=1</code> an die URL an, um das Lehrer-Dashboard zu öffnen.</p>
 </main>
@@ -66,7 +68,7 @@ function head(){var h=el("div","top");h.appendChild(el("div","school",SCHULE));h
 function statusBox(cls,icon,title,sub){var s=el("div","status "+cls),t=el("div");s.appendChild(el("div","icon",icon));t.appendChild(el("div","st",title));t.appendChild(el("div","ss",sub));s.appendChild(t);return s;}
 function foot(now){return el("div","foot","Geprüft am "+now.toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})+" Uhr");}
 
-// Prüfen ob Lehrer-Ansicht aufgerufen wurde
+// URL-Parameter prüfen
 var params=new URLSearchParams(location.search);
 var isTeacher=params.get("teacher");
 var id=params.get("id");
@@ -75,15 +77,15 @@ var rows=LISTE.split("\n").map(function(z){return z.split(",");});
 var hd=rows[0];
 
 if(isTeacher){
-    // LEHRER-DASHBOARD ANZEIGEN
+    // LEHRER-DASHBOARD
     card.textContent="";
     var h=el("div","top");
     h.appendChild(el("div","school",SCHULE));
-    h.appendChild(el("div","sub","Lehrer-Übersicht (Anwesenheit)"));
+    h.appendChild(el("div","sub","Lehrer-Anwesenheitsliste"));
     card.appendChild(h);
     
     var b=el("div","msg");
-    b.textContent="Live-Status aller Schüler beim NFC-Scan:";
+    b.textContent="Echtzeit-Status nach NFC-Scan:";
     card.appendChild(b);
 
     var box=el("div","");
@@ -94,38 +96,44 @@ if(isTeacher){
         var studentName=rows[i][1].trim();
         var studentKlasse=rows[i][2].trim();
         
-        // Status aus localStorage holen oder Standard (Anwesend, wenn heute gescannt)
-        var statusVal=localStorage.getItem("status_"+studentId) || "anwesend";
+        // Status aus localStorage abrufen (Standard: fehlt, bis gescannt wird)
+        var statusVal=localStorage.getItem("status_"+studentId) || "fehlt";
+        var timeVal=localStorage.getItem("time_"+studentId) || "Noch nicht gescannt";
         
         var rowDiv=el("div","teacher-box");
         var infoDiv=el("div","teacher-row");
         
         var details=el("div");
         details.appendChild(el("div","name",studentName));
-        details.appendChild(el("div","cls","Klasse "+studentKlasse));
+        details.appendChild(el("div","cls","Klasse "+studentKlasse+" | Scan: "+timeVal));
         infoDiv.appendChild(details);
 
-        var badge=el("div","badge "+statusVal,statusVal.toUpperCase());
+        var badgeText = statusVal === "anwesend" ? "Anwesend" : (statusVal === "verspaetet" ? "Verspätet" : "Fehlt");
+        var badge=el("div","badge "+statusVal,badgeText);
         infoDiv.appendChild(badge);
         rowDiv.appendChild(infoDiv);
         
-        // Buttons zum Ändern des Status für den Lehrer
+        // Steuerungs-Buttons für den Lehrer
         var btnDiv=el("div","");
-        btnDiv.style.marginTop="10px";
+        btnDiv.style.marginTop="12px";
         btnDiv.style.display="flex";
         btnDiv.style.gap="8px";
         
-        ["anwesend", "verspaetet", "fehlt"].forEach(function(st){
-            var btn=el("button",null,st);
-            btn.style.padding="4px 8px";
-            btn.style.fontSize="0.75rem";
-            btn.style.cursor="pointer";
+        var states = [
+            {val: "anwesend", label: "Anwesend setzen"},
+            {val: "verspaetet", label: "Verspätet"},
+            {val: "fehlt", label: "Als fehlend"}
+        ];
+
+        states.forEach(function(st){
+            var btn=el("button","t-btn",st.label);
             btn.onclick=(function(sId, sState){
                 return function(){
                     localStorage.setItem("status_"+sId, sState);
+                    localStorage.setItem("time_"+sId, new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}));
                     location.reload();
                 };
-            })(studentId, st);
+            })(studentId, st.val);
             btnDiv.appendChild(btn);
         });
         rowDiv.appendChild(btnDiv);
@@ -147,36 +155,12 @@ if(isTeacher){
         if(found){
             var now=new Date(),d=parseDate(found.gueltig_bis),ok=d&&d>=now;
             
-            // Beim Scannen automatisch auf "anwesend" setzen (falls noch nicht gesetzt)
-            if(!localStorage.getItem("status_"+found.id)){
-                localStorage.setItem("status_"+found.id, "anwesend");
-            }
+            // AUTOMATISCHER CHECK-IN BEIM SCAN
+            var scanTime = now.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+            localStorage.setItem("status_"+found.id, "anwesend");
+            localStorage.setItem("time_"+found.id, scanTime);
 
             card.textContent="";card.appendChild(head());
             var b=el("div","body");
             b.appendChild(el("div","photo",found.name.split(" ").map(function(w){return w.charAt(0);}).join("").slice(0,2)));
             var i=el("div");i.appendChild(el("div","name",found.name));i.appendChild(el("div","cls","Klasse "+found.klasse));
-            b.appendChild(i);card.appendChild(b);
-            
-            var g=el("div","grid");
-            [["Ausweis-Nr.",found.id.toUpperCase()],["Gültig bis",d?de(d):"unbekannt"]].forEach(function(r){var c=el("div");c.appendChild(el("div",null,r[0]));c.appendChild(el("div",null,r[1]));g.appendChild(c);});
-            card.appendChild(g);
-            
-            if(ok){
-                var n=Math.ceil((d-now)/86400000);
-                card.appendChild(statusBox("ok","✓","EINGECHECKT","Status: Anwesend (Noch "+n+" Tage gültig)"));
-            } else {
-                card.appendChild(statusBox("warn","!","ABGELAUFEN",d?"Abgelaufen am "+de(d):"Kein gültiges Datum"));
-            }
-            card.appendChild(foot(now));
-        } else {
-            card.textContent="";card.appendChild(head());
-            card.appendChild(el("p","msg","Kein Ausweis mit dieser Kennung gefunden."));
-            card.appendChild(statusBox("bad","✕","NICHT GÜLTIG","Unbekannte Kennung"));
-            card.appendChild(foot(new Date()));
-        }
-    }
-}
-</script>
-</body>
-</html>
