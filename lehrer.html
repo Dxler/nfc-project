@@ -21,16 +21,22 @@ button,select,input{font:inherit;padding:8px 10px;border-radius:10px;border:1px 
 .stat b{display:block;font-size:2rem}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-top:1px solid #dbe2ec}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wahlknopf{display:block;width:100%;margin-bottom:10px;padding:16px;font-weight:700;text-align:left}
+[hidden]{display:none}
 </style>
 </head>
 <body>
 <main>
 <div class="demo">DEMO für ein Schulprojekt. Erfundene Schule und Personen. Kein gültiger Ausweis.</div>
 <section class="panel"><div class="top"><b>Lehrerseite</b>Anwesenheit heute · Demo</div></section>
+<div id="auswahl"></div>
+<div id="klassenansicht">
+<p><button id="zurueck"></button></p>
 <div class="stats" id="zaehler"></div>
 <section class="panel" id="liste"></section>
 <p><a href="verwaltung.html">➕ Neuen Schüler anlegen</a></p>
 <div class="tools">Unterrichtsbeginn <input type="time" id="beginn"><button id="reset">Zurücksetzen</button></div>
+</div>
 </main>
 <script>
 var SCHUELER={k7x9q2:["Alex Sonnenschein","10b"],m3p8w5:["Kim Wolkenlos","10b"],z1a4b9:["Robin Regenbogen","9a"]};
@@ -41,11 +47,31 @@ function laden(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){
 function speichern(a){localStorage.setItem(KEY,JSON.stringify(a));}
 function uhr(){return new Date().toTimeString().slice(0,5);}
 function neu(tag,klasse,text){var n=document.createElement(tag);n.className=klasse;n.textContent=text;return n;}
+var LEHRER=["Frau Beispiel","Herr Muster","Frau Probe"];
+function merke(k,v){try{sessionStorage.setItem(k,v);}catch(e){}}
+function hole(k){try{return sessionStorage.getItem(k)||"";}catch(e){return "";}}
+var lehrer=hole("demo-lehrer"),klasse=hole("demo-klasse");
+function waehle(l,k){lehrer=l;klasse=k;merke("demo-lehrer",l);merke("demo-klasse",k);zeigen();}
+function ids(){return Object.keys(SCHUELER).filter(function(id){return SCHUELER[id][1]===klasse;});}
+function menue(titel,werte,klick){
+ var box=document.getElementById("auswahl");
+ box.appendChild(neu("h2","",titel));
+ werte.forEach(function(w){var k=neu("button","wahlknopf",w);k.onclick=function(){klick(w);};box.appendChild(k);});
+}
 function zeigen(){
+ var box=document.getElementById("auswahl");box.textContent="";
+ document.getElementById("klassenansicht").hidden=!(lehrer&&klasse);
+ if(!lehrer){menue("Welche Lehrkraft ist da?",LEHRER,function(l){waehle(l,"");});return;}
+ if(!klasse){
+  var klassen=Array.from(new Set(Object.values(SCHUELER).map(function(x){return x[1];}))).sort();
+  menue(lehrer+": Klasse wählen",klassen,function(k){waehle(lehrer,k);});
+  menue("",["← Andere Lehrkraft"],function(){waehle("","");});return;
+ }
+ document.getElementById("zurueck").textContent="← Zurück · "+lehrer+" · Klasse "+klasse;
  var alle=laden(),anzahl={anwesend:0,verspaetet:0,fehlend:0};
  var liste=document.getElementById("liste"),zaehler=document.getElementById("zaehler");
  liste.textContent="";zaehler.textContent="";
- Object.keys(SCHUELER).forEach(function(id){
+ ids().forEach(function(id){
   var e=alle[id]||{status:"fehlend",zeit:""};
   anzahl[e.status]++;
   var row=neu("div","row",""),info=neu("div","",""),wahl=neu("select",e.status,"");
@@ -64,10 +90,11 @@ function zeigen(){
   kasten.prepend(neu("b","",anzahl[k]));zaehler.appendChild(kasten);
  });
 }
+document.getElementById("zurueck").onclick=function(){waehle(lehrer,"");};
 var feld=document.getElementById("beginn");
 feld.value=localStorage.getItem("demo-beginn")||"08:00";
 feld.onchange=function(){localStorage.setItem("demo-beginn",feld.value);};
-document.getElementById("reset").onclick=function(){localStorage.removeItem(KEY);zeigen();};
+document.getElementById("reset").onclick=function(){var a=laden();ids().forEach(function(id){delete a[id];});speichern(a);zeigen();};
 window.addEventListener("storage",zeigen);
 window.addEventListener("pageshow",zeigen);
 zeigen();
