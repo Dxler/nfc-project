@@ -1,4 +1,7 @@
-id,name,klasse,gueltig_bis
-k7x9q2,Berkcan Aydin,10b,2027-07-31
-m3p8w5,Lennard Schlehuber,10b,2027-07-31
-z1a4b9,Said Ömer,9a,2024-07-31
+var SCHUELER={
+ k7x9q2:["Alex Sonnenschein","10b"],
+ m3p8w5:["Kim Wolkenlos","10b"],
+ z1a4b9:["Robin Regenbogen","9a"],
+ t5r2n8:["Toni Sternschnuppe","9a"],
+ h9c4v1:["Sascha Nebelwald","8c"]
+};
