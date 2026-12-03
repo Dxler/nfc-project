@@ -2,140 +2,55 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Anwesenheit Demo – Musterschule</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schülerausweis Demo</title>
 <style>
-:root{--bg:#eef2f7;--surface:#fff;--ink:#14233a;--muted:#5d6d83;--line:#dbe2ec;--c1:#233f8f;--c2:#0e8c8a;--ok:#176b34;--okbg:#e2f3e8;--warn:#8f5200;--warnbg:#ffefd6;--bad:#a8241d;--badbg:#fce6e4}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1420;--surface:#172233;--ink:#e9eef7;--muted:#9fadc2;--line:#2b3a52;--ok:#6fdc97;--okbg:#143626;--warn:#ffc067;--warnbg:#3b2a10;--bad:#ff9388;--badbg:#401c1a}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
-.demo{background:#fff1bd;color:#574100;padding:8px 12px;border-radius:10px;font-weight:700;font-size:.85rem;text-align:center}
-nav{display:flex;gap:8px;margin:14px 0}
-button,select,input{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
-button{cursor:pointer;font-weight:600}
-nav button{flex:1}
-nav button.on{background:var(--c1);border-color:var(--c1);color:#fff}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(10,20,50,.08)}
-.card{max-width:420px;margin:0 auto}
-.top{padding:20px;color:#fff;background:linear-gradient(135deg,var(--c1),var(--c2))}
+body{margin:0;background:#eef2f7;color:#14233a;font:16px/1.5 system-ui,sans-serif}
+main{max-width:420px;margin:0 auto;padding:16px}
+.demo{background:#fff1bd;color:#574100;padding:8px 12px;border-radius:10px;font-weight:700;font-size:.85rem;text-align:center;margin-bottom:14px}
+.panel{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(10,20,50,.1)}
+.top{padding:20px;color:#fff;background:linear-gradient(135deg,#233f8f,#0e8c8a)}
 .top b{display:block;font-size:1.25rem}
-.top span{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
 .person{display:flex;gap:16px;align-items:center;padding:20px}
-.avatar{width:76px;height:76px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:1.7rem;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--c2),var(--c1))}
+.avatar{width:76px;height:76px;border-radius:16px;display:grid;place-items:center;font-size:1.7rem;font-weight:800;color:#fff;background:#0e8c8a}
 .name{font-size:1.35rem;font-weight:800}
-.muted{color:var(--muted);font-size:.9rem}
-.result{margin:0 16px 16px;padding:14px;border-radius:12px;text-align:center;font-weight:800;font-size:1.15rem}
-.result small{display:block;font-size:.85rem;font-weight:500}
-.anwesend{background:var(--okbg);color:var(--ok)}
-.verspaetet{background:var(--warnbg);color:var(--warn)}
-.fehlend{background:var(--badbg);color:var(--bad)}
-.picker{display:block;width:100%;max-width:420px;margin:0 auto 12px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-.stat{padding:12px;border-radius:12px;text-align:center;font-size:.85rem}
-.stat b{display:block;font-size:1.8rem}
-.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
-.row:first-child{border-top:0}
-.who{flex:1;min-width:150px;font-weight:700}
-.badge{padding:4px 10px;border-radius:99px;font-size:.85rem;font-weight:700}
-.foot{margin-top:14px;text-align:center}
+.result{margin:0 16px 16px;padding:14px;border-radius:12px;text-align:center;font-weight:800}
+.anwesend{background:#e2f3e8;color:#176b34}
+.verspaetet{background:#ffefd6;color:#8f5200}
+.fehlend{background:#fce6e4;color:#a8241d}
 </style>
 </head>
 <body>
 <main>
 <div class="demo">DEMO für ein Schulprojekt. Erfundene Schule und Personen. Kein gültiger Ausweis.</div>
-<nav><button id="navA">Schülerausweis</button><button id="navL">Lehrerseite</button></nav>
-<div id="view"></div>
-<p class="muted foot">Die Daten bleiben nur in diesem Browser. Es gibt keinen Server.</p>
+<section class="panel">
+ <div class="top"><b>Musterschule Beispielstadt</b>Digitaler Schülerausweis · Demo</div>
+ <div class="person">
+  <div class="avatar" id="kuerzel"></div>
+  <div><div class="name" id="name"></div><div id="klasse"></div></div>
+ </div>
+ <div class="result" id="status"></div>
+</section>
 </main>
 <script>
-var SCHULE="Musterschule Beispielstadt";
-var SCHUELER=[
- {id:"demo01",name:"Max Muster",klasse:"10b",bis:"2027-07-31"},
- {id:"demo02",name:"Erika Beispiel",klasse:"10b",bis:"2027-07-31"},
- {id:"demo03",name:"Tom Test",klasse:"9a",bis:"2024-07-31"}
-];
-var LABEL={anwesend:"Anwesend",verspaetet:"Verspätet",fehlend:"Fehlend"};
-var mem={},view=document.getElementById("view"),current="ausweis",selected="";
-
-function heute(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
-function read(k,fallback){try{var v=localStorage.getItem(k);if(v!==null)return JSON.parse(v);}catch(e){}return k in mem?mem[k]:fallback;}
-function write(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
-function key(){return "demo-anwesenheit-"+heute();}
-function beginn(){return read("demo-beginn","08:00");}
-function gueltig(s){return s.bis>=heute();}
-function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
-function setStatus(id,status){
- var all=read(key(),{});
- if(status==="fehlend")delete all[id];
- else all[id]={status:status,zeit:new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})};
- write(key(),all);
+var SCHUELER={demo01:["Max Muster","10b"],demo02:["Erika Beispiel","10b"],demo03:["Tom Test","9a"]};
+var id=new URLSearchParams(location.search).get("id");
+if(!SCHUELER[id])id="demo01";
+var d=new Date();
+var KEY="demo-anwesenheit-"+d.toDateString();
+var alle=JSON.parse(localStorage.getItem(KEY)||"{}");
+if(!alle[id]){
+ var zeit=d.toTimeString().slice(0,5);
+ alle[id]={status:zeit<="08:00"?"anwesend":"verspaetet",zeit:zeit};
+ localStorage.setItem(KEY,JSON.stringify(alle));
 }
-function checkIn(s){
- if(!gueltig(s)||read(key(),{})[s.id])return;
- var t=new Date().toTimeString().slice(0,5);
- setStatus(s.id,t<=beginn()?"anwesend":"verspaetet");
-}
-
-function ausweis(){
- var sel=el("select","picker");
- sel.setAttribute("aria-label","Ausweis wählen");
- sel.add(new Option("Ausweis wählen …",""));
- SCHUELER.forEach(function(s){sel.add(new Option(s.name+" ("+s.klasse+")",s.id));});
- sel.value=selected;
- sel.onchange=function(){selected=sel.value;var s=SCHUELER.find(function(x){return x.id===selected;});if(s)checkIn(s);render();};
- view.appendChild(sel);
- var s=SCHUELER.find(function(x){return x.id===selected;});
- if(!s)return;
- var card=el("section","panel card"),top=el("div","top");
- top.append(el("b",null,SCHULE),el("span",null,"Digitaler Schülerausweis · Demo"));
- var p=el("div","person"),info=el("div");
- info.append(el("div","name",s.name),el("div","muted","Klasse "+s.klasse),el("div","muted","Gültig bis "+s.bis.split("-").reverse().join(".")));
- p.append(el("div","avatar",s.name.split(" ").map(function(w){return w[0];}).join("")),info);
- var e=read(key(),{})[s.id],st=e?e.status:"fehlend";
- var r=el("div","result "+st,gueltig(s)?LABEL[st]:"Ausweis abgelaufen");
- r.appendChild(el("small",null,e?"Erfasst um "+e.zeit+" Uhr":"Keine Anmeldung erfasst"));
- card.append(top,p,r);view.appendChild(card);
-}
-
-function lehrer(){
- var all=read(key(),{}),count={anwesend:0,verspaetet:0,fehlend:0};
- SCHUELER.forEach(function(s){count[all[s.id]?all[s.id].status:"fehlend"]++;});
- var stats=el("div","stats");
- Object.keys(LABEL).forEach(function(k){var c=el("div","stat "+k);c.append(el("b",null,count[k]),document.createTextNode(LABEL[k]));stats.appendChild(c);});
- var tools=el("div","tools"),time=el("input"),reset=el("button",null,"Heute zurücksetzen");
- time.type="time";time.value=beginn();time.setAttribute("aria-label","Unterrichtsbeginn");
- time.onchange=function(){if(time.value){write("demo-beginn",time.value);render();}};
- reset.onclick=function(){write(key(),{});render();};
- tools.append(el("span",null,"Unterrichtsbeginn"),time,reset);
- var list=el("section","panel");
- SCHUELER.forEach(function(s){
-  var e=all[s.id],st=e?e.status:"fehlend",row=el("div","row"),who=el("div","who",s.name);
-  who.appendChild(el("div","muted","Klasse "+s.klasse+(e?" · "+e.zeit+" Uhr":"")+(gueltig(s)?"":" · Ausweis abgelaufen")));
-  var sel=el("select");sel.setAttribute("aria-label","Status ändern für "+s.name);
-  Object.keys(LABEL).forEach(function(k){sel.add(new Option(LABEL[k],k));});
-  sel.value=st;sel.onchange=function(){setStatus(s.id,sel.value);render();};
-  row.append(who,el("span","badge "+st,LABEL[st]),sel);list.appendChild(row);
- });
- view.append(stats,tools,list);
-}
-
-function render(){
- view.textContent="";
- document.getElementById("navA").className=current==="ausweis"?"on":"";
- document.getElementById("navL").className=current==="lehrer"?"on":"";
- current==="lehrer"?lehrer():ausweis();
-}
-document.getElementById("navA").onclick=function(){current="ausweis";location.hash="";render();};
-document.getElementById("navL").onclick=function(){current="lehrer";location.hash="lehrer";render();};
-window.addEventListener("storage",render);
-
-if(location.hash==="#lehrer")current="lehrer";
-var param=new URLSearchParams(location.search).get("id");
-var start=SCHUELER.find(function(x){return x.id===param;});
-if(start&&current==="ausweis"){selected=start.id;checkIn(start);}
-render();
+document.getElementById("name").textContent=SCHUELER[id][0];
+document.getElementById("klasse").textContent="Klasse "+SCHUELER[id][1];
+document.getElementById("kuerzel").textContent=SCHUELER[id][0].split(" ").map(function(w){return w[0];}).join("");
+var s=document.getElementById("status");
+s.className="result "+alle[id].status;
+s.textContent=(alle[id].status==="anwesend"?"Anwesend":"Verspätet")+" · "+alle[id].zeit+" Uhr";
 </script>
 </body>
 </html>
