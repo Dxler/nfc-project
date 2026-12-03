@@ -15,13 +15,19 @@ main{max-width:480px;margin:0 auto;padding:16px}
 .anwesend{background:#e2f3e8;color:#176b34}
 .verspaetet{background:#ffefd6;color:#8f5200}
 .fehlend{background:#fce6e4;color:#a8241d}
+.krank{background:#e9e4fa;color:#4b2e9e}
 button,select,input{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid #c9d3e0;background:#fff;color:#14233a}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
 .stat{padding:12px;border-radius:14px;text-align:center;font-size:.85rem}
 .stat b{display:block;font-size:2rem}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-top:1px solid #dbe2ec}
+.grund{font-size:.9rem;color:#4b2e9e;overflow-wrap:anywhere}
+.klein{font-size:.85rem;padding:4px 8px;margin-top:4px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .wahlknopf{display:block;width:100%;margin-bottom:10px;padding:16px;font-weight:700;text-align:left}
+dialog{width:min(92vw,420px);border:0;border-radius:18px;padding:20px;color:#14233a}
+dialog::backdrop{background:rgba(10,20,50,.5)}
+dialog input{width:100%;margin:12px 0}
 [hidden]{display:none}
 #meldung{padding:12px;border-radius:12px;font-weight:700}
 #meldung:empty{display:none}
@@ -41,11 +47,19 @@ button,select,input{font:inherit;padding:8px 10px;border-radius:10px;border:1px 
 <p><a href="verwaltung.html">➕ Neuen Schüler anlegen</a></p>
 <div class="tools">Unterrichtsbeginn <input type="time" id="beginn"><button id="reset">Zurücksetzen</button></div>
 </div>
+<dialog id="krankdialog">
+<form id="krankform">
+ <b id="krankname"></b>
+ <input id="grund" list="gruende" placeholder="Grund (erfunden)" aria-label="Grund" required maxlength="60" autocomplete="off">
+ <datalist id="gruende"><option value="Erkältung"><option value="Magen-Darm"><option value="Kopfschmerzen"><option value="Arzttermin"></datalist>
+ <button>Krankmelden</button> <button type="button" id="abbrechen">Abbrechen</button>
+</form>
+</dialog>
 </main>
 <script>
-var SCHUELER={k7x9q2:["Alex Sonnenschein","10b"],m3p8w5:["Kim Wolkenlos","10b"],z1a4b9:["Robin Regenbogen","9a"]};
+var SCHUELER={k7x9q2:["Alex Sonnenschein","10b"],m3p8w5:["Kim Wolkenlos","10b"],z1a4b9:["Robin Regenbogen","9a"],t7c2d4:["Toni Testwolke","7"]};
 try{Object.assign(SCHUELER,JSON.parse(localStorage.getItem("demo-schueler"))||{});}catch(e){}
-var LABEL={anwesend:"Anwesend",verspaetet:"Verspätet",fehlend:"Fehlend"};
+var LABEL={anwesend:"Anwesend",verspaetet:"Verspätet",fehlend:"Fehlend",krank:"Krank"};
 var KEY="demo-anwesenheit-"+new Date().toDateString();
 function laden(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
 function speichern(a){localStorage.setItem(KEY,JSON.stringify(a));}
@@ -62,6 +76,22 @@ function menue(titel,werte,klick){
  box.appendChild(neu("h2","",titel));
  werte.forEach(function(w){var k=neu("button","wahlknopf",w);k.onclick=function(){klick(w);};box.appendChild(k);});
 }
+var krankId="";
+function krankmelden(id){
+ var e=laden()[id];
+ krankId=id;
+ document.getElementById("krankname").textContent=SCHUELER[id][0]+" krankmelden";
+ document.getElementById("grund").value=(e&&e.grund)||"";
+ document.getElementById("krankdialog").showModal();
+}
+document.getElementById("krankform").onsubmit=function(ev){
+ ev.preventDefault();
+ var grund=document.getElementById("grund").value.trim();
+ if(!grund)return;
+ var a=laden();a[krankId]={status:"krank",zeit:uhr(),grund:grund};speichern(a);
+ document.getElementById("krankdialog").close();zeigen();
+};
+document.getElementById("abbrechen").onclick=function(){document.getElementById("krankdialog").close();};
 function zeigen(){
  var box=document.getElementById("auswahl");box.textContent="";
  document.getElementById("klassenansicht").hidden=!(lehrer&&klasse);
@@ -72,7 +102,7 @@ function zeigen(){
   menue("",["← Andere Lehrkraft"],function(){waehle("","");});return;
  }
  document.getElementById("zurueck").textContent="← Zurück · "+lehrer+" · Klasse "+klasse;
- var alle=laden(),anzahl={anwesend:0,verspaetet:0,fehlend:0};
+ var alle=laden(),anzahl={anwesend:0,verspaetet:0,fehlend:0,krank:0};
  var liste=document.getElementById("liste"),zaehler=document.getElementById("zaehler");
  liste.textContent="";zaehler.textContent="";
  ids().forEach(function(id){
@@ -80,9 +110,15 @@ function zeigen(){
   anzahl[e.status]++;
   var row=neu("div","row",""),info=neu("div","",""),wahl=neu("select",e.status,"");
   info.append(neu("b","",SCHUELER[id][0]),neu("div","","Klasse "+SCHUELER[id][1]+(e.zeit?" · "+e.zeit+" Uhr":"")));
+  if(e.status==="krank"){
+   var aendern=neu("button","klein","Grund ändern");
+   aendern.onclick=function(){krankmelden(id);};
+   info.append(neu("div","grund","Grund: "+e.grund),aendern);
+  }
   Object.keys(LABEL).forEach(function(k){wahl.add(new Option(LABEL[k],k));});
   wahl.value=e.status;
   wahl.onchange=function(){
+   if(wahl.value==="krank"){wahl.value=e.status;krankmelden(id);return;}
    var a=laden();
    if(wahl.value==="fehlend")delete a[id];else a[id]={status:wahl.value,zeit:uhr()};
    speichern(a);zeigen();
@@ -101,7 +137,8 @@ function chipGelesen(url){
  if(!Object.prototype.hasOwnProperty.call(SCHUELER,id)){melde("Unbekannter Chip","fehlend");return;}
  var a=laden(),schon=!!a[id];
  if(!schon){var beginn=localStorage.getItem("demo-beginn")||"08:00";a[id]={status:uhr()<=beginn?"anwesend":"verspaetet",zeit:uhr()};speichern(a);}
- melde((schon?"Schon erfasst: ":"Zuletzt gescannt: ")+SCHUELER[id][0]+" ("+SCHUELER[id][1]+"), "+a[id].zeit+" Uhr",a[id].status);
+ var vorsatz=a[id].status==="krank"?"Ist krankgemeldet: ":schon?"Schon erfasst: ":"Zuletzt gescannt: ";
+ melde(vorsatz+SCHUELER[id][0]+" ("+SCHUELER[id][1]+"), "+a[id].zeit+" Uhr",a[id].status);
  if(navigator.vibrate)navigator.vibrate(150);
  zeigen();
 }
@@ -127,4 +164,3 @@ zeigen();
 </script>
 </body>
 </html>
- 
