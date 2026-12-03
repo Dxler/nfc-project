@@ -11,7 +11,12 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 main{max-width:440px;margin:0 auto;padding:16px 16px 40px}
 .demo{background:var(--demo);color:var(--demoink);padding:8px 12px;border-radius:10px;font-weight:700;font-size:.85rem;margin-bottom:14px;text-align:center}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.14)}
+
+/* Hologramm-Effekt für die Karte */
+.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.14)}
+.card::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0) 0%,rgba(255,255,255,0.25) 50%,rgba(255,255,255,0) 100%);mix-blend-mode:overlay;pointer-events:none;opacity:0.6;animation:holo 6s ease infinite;}
+@keyframes holo{0%{transform:translate(-100%,-100%)}50%{transform:translate(100%,100%)}100%{transform:translate(-100%,-100%)}}
+
 .top{padding:20px 20px 18px;color:#fff;background:repeating-linear-gradient(135deg,rgba(255,255,255,.06) 0 10px,transparent 10px 20px),linear-gradient(135deg,var(--c1),var(--c2))}
 .school{font-size:1.25rem;font-weight:800;line-height:1.25}
 .sub{margin-top:4px;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
@@ -32,50 +37,145 @@ main{max-width:440px;margin:0 auto;padding:16px 16px 40px}
 .foot{padding:0 20px 18px;font-size:.8rem;color:var(--muted);text-align:center}
 .msg{padding:22px 20px;font-weight:600}
 .note{margin-top:16px;font-size:.85rem;color:var(--muted);text-align:center}
+
+/* Styles für die Lehrer-Ansicht */
+.teacher-box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.teacher-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.teacher-row:last-child{border-bottom:none}
+.badge{padding:4px 10px;border-radius:20px;font-size:.75rem;font-weight:700;text-transform:uppercase}
+.badge.anwesend{background:var(--okbg);color:var(--ok)}
+.badge.verspaetet{background:var(--warnbg);color:var(--warn)}
+.badge.fehlt{background:var(--badbg);color:var(--bad)}
 </style>
 </head>
 <body>
 <main>
-<div class="demo">DEMO-PROTOTYP für ein Schulprojekt. Kein gültiger Ausweis.</div>
+<div class="demo">DEMO-PROTOTYP für ein Schulprojekt. NFC-Ausweis mit Live-Status.</div>
 <section class="card" id="card" aria-live="polite"><p class="msg">Lade Ausweis …</p></section>
-<p class="note">Die Karte enthält nur einen Link mit einer Kennung. Die Prüfung läuft hier im Browser, nicht auf einem echten Server.</p>
+<p class="note">Füge <code style="background:var(--line);padding:2px 6px;border-radius:4px">?teacher=1</code> an die URL an, um das Lehrer-Dashboard zu öffnen.</p>
 </main>
 <script>
 var LISTE="id,name,klasse,gueltig_bis\nk7x9q2,Berkcan Aydin,10b,2027-07-31\nm3p8w5,Lennard Schlehuber,10b,2027-07-31\nz1a4b9,Said Ömer,9a,2024-07-31";
 var SCHULE="Schule am Warndtwald Überherrn";
 var card=document.getElementById("card");
+
 function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!==undefined)n.textContent=x;return n;}
 function parseDate(s){var m=(s||"").trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);return m?new Date(+m[1],+m[2]-1,+m[3],23,59,59):null;}
 function de(d){return d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"});}
 function head(){var h=el("div","top");h.appendChild(el("div","school",SCHULE));h.appendChild(el("div","sub","Digitaler Schülerausweis"));return h;}
-function status(cls,icon,title,sub){var s=el("div","status "+cls),t=el("div");s.appendChild(el("div","icon",icon));t.appendChild(el("div","st",title));t.appendChild(el("div","ss",sub));s.appendChild(t);return s;}
+function statusBox(cls,icon,title,sub){var s=el("div","status "+cls),t=el("div");s.appendChild(el("div","icon",icon));t.appendChild(el("div","st",title));t.appendChild(el("div","ss",sub));s.appendChild(t);return s;}
 function foot(now){return el("div","foot","Geprüft am "+now.toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})+" Uhr");}
-function show(p){
- var now=new Date(),d=parseDate(p.gueltig_bis),ok=d&&d>=now;
- card.textContent="";card.appendChild(head());
- var b=el("div","body");
- b.appendChild(el("div","photo",p.name.split(" ").map(function(w){return w.charAt(0);}).join("").slice(0,2)));
- var i=el("div");i.appendChild(el("div","name",p.name));i.appendChild(el("div","cls","Klasse "+p.klasse));
- b.appendChild(i);card.appendChild(b);
- var g=el("div","grid");
- [["Ausweis-Nr.",p.id.toUpperCase()],["Gültig bis",d?de(d):"unbekannt"]].forEach(function(r){var c=el("div");c.appendChild(el("div",null,r[0]));c.appendChild(el("div",null,r[1]));g.appendChild(c);});
- card.appendChild(g);
- if(ok){var n=Math.ceil((d-now)/86400000);card.appendChild(status("ok","✓","GÜLTIG","Noch "+n+(n===1?" Tag":" Tage")+" gültig"));}
- else card.appendChild(status("warn","!","ABGELAUFEN",d?"Abgelaufen am "+de(d):"Kein gültiges Datum"));
- card.appendChild(foot(now));
-}
-function unknown(){
- card.textContent="";card.appendChild(head());
- card.appendChild(el("p","msg","Kein Ausweis mit dieser Kennung gefunden."));
- card.appendChild(status("bad","✕","NICHT GÜLTIG","Unbekannte Kennung"));
- card.appendChild(foot(new Date()));
-}
-var id=new URLSearchParams(location.search).get("id");
-if(!id){card.textContent="";card.appendChild(head());card.appendChild(el("p","msg","Kein Ausweis angegeben. Der Link braucht ?id=…"));}
-else{
- var rows=LISTE.split("\n").map(function(z){return z.split(",");}),hd=rows[0],found=null;
- for(var i=1;i<rows.length;i++){if(rows[i][0].trim()===id.trim()){found={};hd.forEach(function(h,k){found[h]=(rows[i][k]||"").trim();});break;}}
- if(found)show(found);else unknown();
+
+// Prüfen ob Lehrer-Ansicht aufgerufen wurde
+var params=new URLSearchParams(location.search);
+var isTeacher=params.get("teacher");
+var id=params.get("id");
+
+var rows=LISTE.split("\n").map(function(z){return z.split(",");});
+var hd=rows[0];
+
+if(isTeacher){
+    // LEHRER-DASHBOARD ANZEIGEN
+    card.textContent="";
+    var h=el("div","top");
+    h.appendChild(el("div","school",SCHULE));
+    h.appendChild(el("div","sub","Lehrer-Übersicht (Anwesenheit)"));
+    card.appendChild(h);
+    
+    var b=el("div","msg");
+    b.textContent="Live-Status aller Schüler beim NFC-Scan:";
+    card.appendChild(b);
+
+    var box=el("div","");
+    box.style.padding="0 16px 16px";
+
+    for(var i=1;i<rows.length;i++){
+        var studentId=rows[i][0].trim();
+        var studentName=rows[i][1].trim();
+        var studentKlasse=rows[i][2].trim();
+        
+        // Status aus localStorage holen oder Standard (Anwesend, wenn heute gescannt)
+        var statusVal=localStorage.getItem("status_"+studentId) || "anwesend";
+        
+        var rowDiv=el("div","teacher-box");
+        var infoDiv=el("div","teacher-row");
+        
+        var details=el("div");
+        details.appendChild(el("div","name",studentName));
+        details.appendChild(el("div","cls","Klasse "+studentKlasse));
+        infoDiv.appendChild(details);
+
+        var badge=el("div","badge "+statusVal,statusVal.toUpperCase());
+        infoDiv.appendChild(badge);
+        rowDiv.appendChild(infoDiv);
+        
+        // Buttons zum Ändern des Status für den Lehrer
+        var btnDiv=el("div","");
+        btnDiv.style.marginTop="10px";
+        btnDiv.style.display="flex";
+        btnDiv.style.gap="8px";
+        
+        ["anwesend", "verspaetet", "fehlt"].forEach(function(st){
+            var btn=el("button",null,st);
+            btn.style.padding="4px 8px";
+            btn.style.fontSize="0.75rem";
+            btn.style.cursor="pointer";
+            btn.onclick=(function(sId, sState){
+                return function(){
+                    localStorage.setItem("status_"+sId, sState);
+                    location.reload();
+                };
+            })(studentId, st);
+            btnDiv.appendChild(btn);
+        });
+        rowDiv.appendChild(btnDiv);
+        box.appendChild(rowDiv);
+    }
+    card.appendChild(box);
+} else {
+    // NORMALER SCHÜLERAUSWEIS
+    if(!id){
+        card.textContent="";card.appendChild(head());card.appendChild(el("p","msg","Kein Ausweis angegeben. Der Link braucht ?id=…"));
+    } else {
+        var found=null;
+        for(var i=1;i<rows.length;i++){
+            if(rows[i][0].trim()===id.trim()){
+                found={};hd.forEach(function(h,k){found[h]=(rows[i][k]||"").trim();});
+                break;
+            }
+        }
+        if(found){
+            var now=new Date(),d=parseDate(found.gueltig_bis),ok=d&&d>=now;
+            
+            // Beim Scannen automatisch auf "anwesend" setzen (falls noch nicht gesetzt)
+            if(!localStorage.getItem("status_"+found.id)){
+                localStorage.setItem("status_"+found.id, "anwesend");
+            }
+
+            card.textContent="";card.appendChild(head());
+            var b=el("div","body");
+            b.appendChild(el("div","photo",found.name.split(" ").map(function(w){return w.charAt(0);}).join("").slice(0,2)));
+            var i=el("div");i.appendChild(el("div","name",found.name));i.appendChild(el("div","cls","Klasse "+found.klasse));
+            b.appendChild(i);card.appendChild(b);
+            
+            var g=el("div","grid");
+            [["Ausweis-Nr.",found.id.toUpperCase()],["Gültig bis",d?de(d):"unbekannt"]].forEach(function(r){var c=el("div");c.appendChild(el("div",null,r[0]));c.appendChild(el("div",null,r[1]));g.appendChild(c);});
+            card.appendChild(g);
+            
+            if(ok){
+                var n=Math.ceil((d-now)/86400000);
+                card.appendChild(statusBox("ok","✓","EINGECHECKT","Status: Anwesend (Noch "+n+" Tage gültig)"));
+            } else {
+                card.appendChild(statusBox("warn","!","ABGELAUFEN",d?"Abgelaufen am "+de(d):"Kein gültiges Datum"));
+            }
+            card.appendChild(foot(now));
+        } else {
+            card.textContent="";card.appendChild(head());
+            card.appendChild(el("p","msg","Kein Ausweis mit dieser Kennung gefunden."));
+            card.appendChild(statusBox("bad","✕","NICHT GÜLTIG","Unbekannte Kennung"));
+            card.appendChild(foot(new Date()));
+        }
+    }
 }
 </script>
 </body>
