@@ -5,47 +5,71 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lehrerseite Demo</title>
 <style>
+*{box-sizing:border-box}
 body{margin:0;background:#eef2f7;color:#14233a;font:16px/1.5 system-ui,sans-serif}
-main{max-width:600px;margin:0 auto;padding:16px}
-.demo{background:#fff1bd;color:#574100;padding:8px 12px;border-radius:10px;font-weight:700;text-align:center}
-.panel{background:#fff;border-radius:18px;overflow:hidden;margin:14px 0}
-.row{display:flex;justify-content:space-between;gap:10px;padding:14px 16px;border-top:1px solid #dbe2ec}
-.badge{padding:3px 10px;border-radius:99px;font-weight:700}
+main{max-width:480px;margin:0 auto;padding:16px}
+.demo{background:#fff1bd;color:#574100;padding:8px 12px;border-radius:10px;font-weight:700;font-size:.85rem;text-align:center;margin-bottom:14px}
+.panel{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(10,20,50,.1);margin-bottom:14px}
+.top{padding:20px;color:#fff;background:linear-gradient(135deg,#233f8f,#0e8c8a)}
+.top b{display:block;font-size:1.25rem}
 .anwesend{background:#e2f3e8;color:#176b34}
 .verspaetet{background:#ffefd6;color:#8f5200}
 .fehlend{background:#fce6e4;color:#a8241d}
-button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #dbe2ec;background:#fff}
+button,select,input{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid #c9d3e0;background:#fff;color:#14233a}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat{padding:12px;border-radius:14px;text-align:center;font-size:.85rem}
+.stat b{display:block;font-size:2rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-top:1px solid #dbe2ec}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 </style>
 </head>
 <body>
 <main>
-<div class="demo">DEMO für ein Schulprojekt. Erfundene Personen.</div>
-<h2>Anwesenheit heute</h2>
-<div class="panel" id="liste"></div>
-<button id="reset">Heute zurücksetzen</button>
+<div class="demo">DEMO für ein Schulprojekt. Erfundene Schule und Personen. Kein gültiger Ausweis.</div>
+<section class="panel"><div class="top"><b>Lehrerseite</b>Anwesenheit heute · Demo</div></section>
+<div class="stats" id="zaehler"></div>
+<section class="panel" id="liste"></section>
+<div class="tools">Unterrichtsbeginn <input type="time" id="beginn"><button id="reset">Zurücksetzen</button></div>
 </main>
 <script>
 var SCHUELER={k7x9q2:["Alex Sonnenschein","10b"],m3p8w5:["Kim Wolkenlos","10b"],z1a4b9:["Robin Regenbogen","9a"]};
 var LABEL={anwesend:"Anwesend",verspaetet:"Verspätet",fehlend:"Fehlend"};
 var KEY="demo-anwesenheit-"+new Date().toDateString();
+function laden(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
+function speichern(a){localStorage.setItem(KEY,JSON.stringify(a));}
+function uhr(){return new Date().toTimeString().slice(0,5);}
+function neu(tag,klasse,text){var n=document.createElement(tag);n.className=klasse;n.textContent=text;return n;}
 function zeigen(){
- var alle=JSON.parse(localStorage.getItem(KEY)||"{}");
- var liste=document.getElementById("liste");
- liste.textContent="";
+ var alle=laden(),anzahl={anwesend:0,verspaetet:0,fehlend:0};
+ var liste=document.getElementById("liste"),zaehler=document.getElementById("zaehler");
+ liste.textContent="";zaehler.textContent="";
  Object.keys(SCHUELER).forEach(function(id){
   var e=alle[id]||{status:"fehlend",zeit:""};
-  var row=document.createElement("div"),name=document.createElement("span"),badge=document.createElement("span");
-  row.className="row";
-  name.textContent=SCHUELER[id][0]+" ("+SCHUELER[id][1]+") "+e.zeit;
-  badge.className="badge "+e.status;
-  badge.textContent=LABEL[e.status];
-  row.append(name,badge);
-  liste.appendChild(row);
+  anzahl[e.status]++;
+  var row=neu("div","row",""),info=neu("div","",""),wahl=neu("select",e.status,"");
+  info.append(neu("b","",SCHUELER[id][0]),neu("div","","Klasse "+SCHUELER[id][1]+(e.zeit?" · "+e.zeit+" Uhr":"")));
+  Object.keys(LABEL).forEach(function(k){wahl.add(new Option(LABEL[k],k));});
+  wahl.value=e.status;
+  wahl.onchange=function(){
+   var a=laden();
+   if(wahl.value==="fehlend")delete a[id];else a[id]={status:wahl.value,zeit:uhr()};
+   speichern(a);zeigen();
+  };
+  row.append(info,wahl);liste.appendChild(row);
+ });
+ Object.keys(LABEL).forEach(function(k){
+  var kasten=neu("div","stat "+k,LABEL[k]);
+  kasten.prepend(neu("b","",anzahl[k]));zaehler.appendChild(kasten);
  });
 }
+var feld=document.getElementById("beginn");
+feld.value=localStorage.getItem("demo-beginn")||"08:00";
+feld.onchange=function(){localStorage.setItem("demo-beginn",feld.value);};
 document.getElementById("reset").onclick=function(){localStorage.removeItem(KEY);zeigen();};
 window.addEventListener("storage",zeigen);
+window.addEventListener("pageshow",zeigen);
 zeigen();
 </script>
 </body>
 </html>
+ 
