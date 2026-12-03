@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lehrerseite Demo</title>
+<style>
+body{margin:0;background:#eef2f7;color:#14233a;font:16px/1.5 system-ui,sans-serif}
+main{max-width:600px;margin:0 auto;padding:16px}
+.demo{background:#fff1bd;color:#574100;padding:8px 12px;border-radius:10px;font-weight:700;text-align:center}
+.panel{background:#fff;border-radius:18px;overflow:hidden;margin:14px 0}
+.row{display:flex;justify-content:space-between;gap:10px;padding:14px 16px;border-top:1px solid #dbe2ec}
+.badge{padding:3px 10px;border-radius:99px;font-weight:700}
+.anwesend{background:#e2f3e8;color:#176b34}
+.verspaetet{background:#ffefd6;color:#8f5200}
+.fehlend{background:#fce6e4;color:#a8241d}
+button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #dbe2ec;background:#fff}
+</style>
+</head>
+<body>
+<main>
+<div class="demo">DEMO für ein Schulprojekt. Erfundene Personen.</div>
+<h2>Anwesenheit heute</h2>
+<div class="panel" id="liste"></div>
+<button id="reset">Heute zurücksetzen</button>
+</main>
+<script>
+var SCHUELER={demo01:["Max Muster","10b"],demo02:["Erika Beispiel","10b"],demo03:["Tom Test","9a"]};
+var LABEL={anwesend:"Anwesend",verspaetet:"Verspätet",fehlend:"Fehlend"};
+var KEY="demo-anwesenheit-"+new Date().toDateString();
+function zeigen(){
+ var alle=JSON.parse(localStorage.getItem(KEY)||"{}");
+ var liste=document.getElementById("liste");
+ liste.textContent="";
+ Object.keys(SCHUELER).forEach(function(id){
+  var e=alle[id]||{status:"fehlend",zeit:""};
+  var row=document.createElement("div"),name=document.createElement("span"),badge=document.createElement("span");
+  row.className="row";
+  name.textContent=SCHUELER[id][0]+" ("+SCHUELER[id][1]+") "+e.zeit;
+  badge.className="badge "+e.status;
+  badge.textContent=LABEL[e.status];
+  row.append(name,badge);
+  liste.appendChild(row);
+ });
+}
+document.getElementById("reset").onclick=function(){localStorage.removeItem(KEY);zeigen();};
+window.addEventListener("storage",zeigen);
+zeigen();
+</script>
+</body>
+</html>
