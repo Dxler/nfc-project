@@ -50,7 +50,15 @@ function zeigen(){
   var kopieren=neu("button","","Link kopieren"),weg=neu("button","","Löschen");
   kopieren.onclick=function(){navigator.clipboard.writeText(url).then(function(){kopieren.textContent="Kopiert ✓";},function(){prompt("Link kopieren:",url);});};
   weg.onclick=function(){if(!confirm(a[id][0]+" wirklich löschen?"))return;var b=eigene();delete b[id];merken(b);zeigen();};
-  innen.append(neu("b","",a[id][0]+" ("+a[id][1]+")"),neu("div","","ID: "+id),neu("div","link",url),kopieren," ",weg);
+  var schreiben=neu("button","","📶 Chip beschreiben");
+  schreiben.onclick=function(){
+   if(!("NDEFReader" in window)){alert("Direkt beschreiben geht nur mit Chrome auf Android. Sonst: Link kopieren und NFC Tools nutzen.");return;}
+   schreiben.textContent="Chip dranhalten …";
+   new NDEFReader().write({records:[{recordType:"url",data:url}]})
+   .then(function(){schreiben.textContent="Chip beschrieben ✓";})
+   .catch(function(e){schreiben.textContent="📶 Chip beschreiben";alert("Nicht geklappt: "+e.message);});
+  };
+  innen.append(neu("b","",a[id][0]+" ("+a[id][1]+")"),neu("div","","ID: "+id),neu("div","link",url),schreiben," ",kopieren," ",weg);
   box.appendChild(innen);liste.appendChild(box);
  });
 }
