@@ -34,9 +34,9 @@ main{max-width:420px;margin:0 auto;padding:16px}
 </section>
 </main>
 <script>
-var SCHUELER={demo01:["Max Muster","10b"],demo02:["Erika Beispiel","10b"],demo03:["Tom Test","9a"]};
+var SCHUELER={k7x9q2:["Alex Sonnenschein","10b"],m3p8w5:["Kim Wolkenlos","10b"],z1a4b9:["Robin Regenbogen","9a"]};
 var id=new URLSearchParams(location.search).get("id");
-if(!SCHUELER[id])id="demo01";
+if(!SCHUELER[id]){document.body.textContent="Unbekannter Ausweis";throw 0;}
 var d=new Date();
 var KEY="demo-anwesenheit-"+d.toDateString();
 var alle=JSON.parse(localStorage.getItem(KEY)||"{}");
