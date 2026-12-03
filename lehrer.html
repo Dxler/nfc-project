@@ -29,10 +29,12 @@ button,select,input{font:inherit;padding:8px 10px;border-radius:10px;border:1px 
 <section class="panel"><div class="top"><b>Lehrerseite</b>Anwesenheit heute · Demo</div></section>
 <div class="stats" id="zaehler"></div>
 <section class="panel" id="liste"></section>
+<p><a href="verwaltung.html">➕ Neuen Schüler anlegen</a></p>
 <div class="tools">Unterrichtsbeginn <input type="time" id="beginn"><button id="reset">Zurücksetzen</button></div>
 </main>
 <script>
 var SCHUELER={k7x9q2:["Alex Sonnenschein","10b"],m3p8w5:["Kim Wolkenlos","10b"],z1a4b9:["Robin Regenbogen","9a"]};
+try{Object.assign(SCHUELER,JSON.parse(localStorage.getItem("demo-schueler"))||{});}catch(e){}
 var LABEL={anwesend:"Anwesend",verspaetet:"Verspätet",fehlend:"Fehlend"};
 var KEY="demo-anwesenheit-"+new Date().toDateString();
 function laden(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
